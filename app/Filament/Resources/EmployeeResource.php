@@ -9,6 +9,7 @@ use Filament\Forms\Form;
 use Filament\Tables\Table;
 use Filament\Resources\Resource;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Builder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Textarea;
@@ -91,7 +92,11 @@ class EmployeeResource extends Resource
                 ->schema([
                     Select::make('user_id')
                         ->label('Akun Login (User)')
-                        ->relationship('user', 'name')
+                        ->relationship(
+                            name: 'user',
+                            titleAttribute: 'name',
+                            modifyQueryUsing: fn (Builder $query) => $query->whereIn('role', ['pegawai', 'ketua_tim']),
+                        )
                         ->searchable()
                         ->nullable()
                         ->unique(ignoreRecord: true)
