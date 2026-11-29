@@ -65,6 +65,9 @@ class EditCuti extends EditRecord
                 ->lockForUpdate()
                 ->findOrFail($record->getKey());
 
+            // Pemilik pengajuan tidak boleh diganti saat mengedit formulir.
+            $data['employee_id'] = $lockedRecord->employee_id;
+
             $prepared = app(CutiSubmissionService::class)
                 ->prepare($data, Auth::user(), $lockedRecord);
 
