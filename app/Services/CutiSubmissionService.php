@@ -178,7 +178,7 @@ class CutiSubmissionService
             ->whereIn('status_global', Cuti::STATUS_PENDING_OR_APPROVED);
 
         if ($existing) {
-            $query->whereKeyNot($existing->getKey());
+            $query->where('id', '!=', $existing->getKey());
         }
 
         return $query
@@ -186,7 +186,7 @@ class CutiSubmissionService
                 // Format JSON disimpan sebagai array string tanggal ISO.
                 $dateQuery->where(function ($jsonQuery) use ($dates): void {
                     foreach ($dates as $date) {
-                        $jsonQuery->orWhere('tanggal_cuti_array', 'like', '%"' . $date . '"%');
+                        $jsonQuery->orWhereJsonContains('tanggal_cuti_array', $date);
                     }
                 });
 
