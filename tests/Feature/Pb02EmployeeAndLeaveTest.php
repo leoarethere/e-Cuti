@@ -116,7 +116,22 @@ class Pb02EmployeeAndLeaveTest extends TestCase
         );
     }
 
-    public function test_lampiran_wajib_dan_harus_berupa_url_untuk_cuti_sakit(): void
+    public function test_lampiran_wajib_untuk_cuti_sakit(): void
+    {
+        [$user] = $this->createEmployee();
+
+        $this->expectException(ValidationException::class);
+
+        app(CutiSubmissionService::class)->prepare(
+            $this->leavePayload([
+                'jenis_cuti' => 'Cuti Sakit',
+                'lampiran_link' => null,
+            ]),
+            $user
+        );
+    }
+
+    public function test_lampiran_cuti_sakit_harus_berupa_url_yang_valid(): void
     {
         [$user] = $this->createEmployee();
 
@@ -129,6 +144,24 @@ class Pb02EmployeeAndLeaveTest extends TestCase
             ]),
             $user
         );
+    }
+
+    public function test_pengecekan_pengajuan_tidak_mengurangi_saldo_saat_submit(): void
+    {
+        [$user, $employee] = $this->createEmployee('pegawai', 12);
+
+        app(CutiSubmissionService::class)->prepare($this->leavePayload(), $user);
+
+        $this->assertSame(12, (int) $employee->fresh()->sisa_cuti_tahunan);
+    }
+
+    public function test_relasi_pegawai_ke_akun_dan_unit_kerja_tersimpan_benar(): void
+    {
+        [$user, $employee] = $this->createEmployee();
+
+        $this->assertSame($user->getKey(), $employee->user->getKey());
+        $this->assertSame($this->unit->getKey(), $employee->unitKerja->getKey());
+        $this->assertSame($employee->getKey(), $user->employee->getKey());
     }
 
     public function test_tanggal_bentrok_dengan_data_lama_berbentuk_rentang_ditolak(): void
