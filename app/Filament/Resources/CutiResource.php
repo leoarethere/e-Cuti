@@ -136,30 +136,14 @@ class CutiResource extends Resource
                             ->label('Bukti Lampiran (Link Google Drive / Dokumen Pendukung)')
                             ->placeholder('https://drive.google.com/file/d/...')
                             ->url()
+                            ->maxLength(255)
                             ->suffixIcon('heroicon-m-link')
                             ->required(fn (Get $get) => $get('jenis_cuti') === 'Cuti Sakit')
                             ->helperText('Opsional. Wajib diisi (misal: surat keterangan dokter) jika mengambil Cuti Sakit.')
                             ->columnSpanFull(),
                     ]),
 
-                Section::make('Override Status (Khusus Administrator)')
-                    ->icon('heroicon-o-shield-check')
-                    ->collapsed(false)
-                    ->visible(fn () => Auth::user()->role === 'admin')
-                    ->schema([
-                        Select::make('status_global')
-                            ->label('Status Pengajuan')
-                            ->options([
-                                Cuti::STATUS_MENUNGGU_ATASAN => Cuti::STATUS_MENUNGGU_ATASAN,
-                                Cuti::STATUS_MENUNGGU_TU     => Cuti::STATUS_MENUNGGU_TU,
-                                Cuti::STATUS_MENUNGGU_KEPALA => Cuti::STATUS_MENUNGGU_KEPALA,
-                                Cuti::STATUS_DISETUJUI       => Cuti::STATUS_DISETUJUI,
-                            ])
-                            ->visible(fn () => Auth::user()->role === 'admin')
-                            ->dehydrated(fn () => Auth::user()->role === 'admin')
-                            ->helperText('Perhatian: Mengubah status di sini hanya mengubah status alur, tidak otomatis mengurangi/menambah saldo cuti tahunan.')
-                            ->columnSpanFull(),
-                    ]),
+
             ]);
     }
 
@@ -420,21 +404,45 @@ class CutiResource extends Resource
             Tables\Actions\DeleteAction::make()
                 ->visible(fn (Cuti $record) =>
                     Auth::user()->role === 'admin' ||
-                    $record->status_global === Cuti::STATUS_MENUNGGU_ATASAN
+                    (
+                        $record->status_global === Cuti::STATUS_MENUNGGU_ATASAN &&
+                        Auth::id() === $record->employee?->user_id
+                    )
                 )
-                ->action(function (Cuti $record) {
-                    $employee = $record->employee;
-                    $isApprovedAnnual = $record->status_global === Cuti::STATUS_DISETUJUI && $record->jenis_cuti === 'Cuti Tahunan';
-                    $durasi = (int) $record->lama_cuti;
+                ->action(function (Cuti $record): void {
+                    $user = Auth::user();
 
-                    if ($isApprovedAnnual && $employee) {
-                        \Illuminate\Support\Facades\DB::transaction(function () use ($employee, $durasi) {
-                            $locked = \App\Models\Employee::whereKey($employee->id)->lockForUpdate()->first();
-                            $locked->sisa_cuti_tahunan += $durasi;
-                            $locked->save();
-                        });
-                    }
-                    $record->delete();
+                    // Proteksi server-side agar request Livewire langsung tidak melewati aturan UI.
+                    abort_unless(
+                        $user->role === 'admin' ||
+                        (
+                            $record->status_global === Cuti::STATUS_MENUNGGU_ATASAN &&
+                            Auth::id() === $record->employee?->user_id
+                        ),
+                        403
+                    );
+
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($record): void {
+                        $lockedCuti = Cuti::query()
+                            ->lockForUpdate()
+                            ->findOrFail($record->getKey());
+
+                        $isApprovedAnnual = $lockedCuti->status_global === Cuti::STATUS_DISETUJUI
+                            && $lockedCuti->jenis_cuti === 'Cuti Tahunan';
+
+                        if ($isApprovedAnnual) {
+                            $lockedEmployee = Employee::query()
+                                ->lockForUpdate()
+                                ->find($lockedCuti->employee_id);
+
+                            if ($lockedEmployee) {
+                                $lockedEmployee->sisa_cuti_tahunan += (int) $lockedCuti->lama_cuti;
+                                $lockedEmployee->save();
+                            }
+                        }
+
+                        $lockedCuti->delete();
+                    });
                 }),
 
             // === AKSI APPROVAL ALUR BERTINGKAT (KETUA UNIT -> TU -> KEPALA) ===

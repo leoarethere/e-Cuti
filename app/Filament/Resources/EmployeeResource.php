@@ -5,10 +5,14 @@ namespace App\Filament\Resources;
 use Filament\Forms;
 use Filament\Tables;
 use App\Models\Employee;
+use App\Models\User;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Tables\Table;
 use Filament\Resources\Resource;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Builder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Textarea;
@@ -67,7 +71,9 @@ class EmployeeResource extends Resource
                         ->label('Unit Kerja / Divisi')
                         ->relationship('unitKerja', 'nama')
                         ->searchable()
-                        ->required(),
+                        ->required()
+                        ->disabled(fn (Get $get): bool => filled($get('user_id'))
+                            && filled(User::query()->whereKey($get('user_id'))->value('unit_kerja_id'))),
 
                     DatePicker::make('tanggal_bergabung')
                         ->label('Tanggal Bergabung')
@@ -91,16 +97,31 @@ class EmployeeResource extends Resource
                 ->schema([
                     Select::make('user_id')
                         ->label('Akun Login (User)')
-                        ->relationship('user', 'name')
+                        ->relationship(
+                            name: 'user',
+                            titleAttribute: 'name',
+                            modifyQueryUsing: fn (Builder $query) => $query->whereIn('role', ['pegawai', 'ketua_tim']),
+                        )
                         ->searchable()
                         ->nullable()
+                        ->live()
+                        ->afterStateUpdated(function ($state, Set $set): void {
+                            $unitKerjaId = $state
+                                ? User::query()->whereKey($state)->value('unit_kerja_id')
+                                : null;
+
+                            if ($unitKerjaId) {
+                                $set('unit_kerja_id', $unitKerjaId);
+                            }
+                        })
                         ->unique(ignoreRecord: true)
-                        ->helperText('Pilih akun login yang terhubung ke pegawai ini.'),
+                        ->helperText('Pilih akun login yang terhubung ke pegawai ini. Unit kerja mengikuti unit pada akun bila sudah ditetapkan.'),
 
                     TextInput::make('sisa_cuti_tahunan')
                         ->label('Sisa Cuti Tahunan (hari)')
                         ->required()
                         ->numeric()
+                        ->integer()
                         ->default(12)
                         ->minValue(0)
                         ->suffix('hari'),
