@@ -76,18 +76,6 @@ class CutiSubmissionService
             $rules['lampiran_link'] = ['required', 'url', 'max:255'];
         }
 
-        if ($existing && $user->role === 'admin' && array_key_exists('status_global', $data)) {
-            $rules['status_global'] = [
-                'nullable',
-                Rule::in([
-                    Cuti::STATUS_MENUNGGU_ATASAN,
-                    Cuti::STATUS_MENUNGGU_TU,
-                    Cuti::STATUS_MENUNGGU_KEPALA,
-                    Cuti::STATUS_DISETUJUI,
-                ]),
-            ];
-        }
-
         Validator::make($data, $rules, [
             'tanggal_cuti_array.required' => 'Pilih minimal satu tanggal cuti.',
             'tanggal_cuti_array.min' => 'Pilih minimal satu tanggal cuti.',
@@ -140,6 +128,7 @@ class CutiSubmissionService
         $data['periode'] = Carbon::parse($dates[0])->format('Y-m');
 
         // Status persetujuan hanya dibuat oleh server, bukan dari payload form.
+        unset($data['status_global']);
         unset(
             $data['status_atasan_langsung'],
             $data['status_tata_usaha'],
