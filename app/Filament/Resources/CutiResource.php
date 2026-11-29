@@ -422,7 +422,7 @@ class CutiResource extends Resource
                         403
                     );
 
-                    \\Illuminate\\Support\\Facades\\DB::transaction(function () use ($record): void {
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($record): void {
                         $lockedCuti = Cuti::query()
                             ->lockForUpdate()
                             ->findOrFail($record->getKey());
