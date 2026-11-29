@@ -38,7 +38,9 @@ class CutiSubmissionService
         // Akun non-admin hanya boleh mengajukan cuti atas profilnya sendiri.
         $employeeId = $user->role === 'admin'
             ? ($data['employee_id'] ?? null)
-            : $user->employee?->getKey();
+            : Employee::query()
+                ->where('user_id', $user->getKey())
+                ->value('id');
 
         if (! $employeeId) {
             throw ValidationException::withMessages([
