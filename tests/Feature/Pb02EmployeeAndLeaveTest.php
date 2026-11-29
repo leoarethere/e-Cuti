@@ -161,7 +161,7 @@ class Pb02EmployeeAndLeaveTest extends TestCase
 
         $this->assertSame($user->getKey(), $employee->user->getKey());
         $this->assertSame($this->unit->getKey(), $employee->unitKerja->getKey());
-        $this->assertSame($employee->getKey(), $user->employee->getKey());
+        $this->assertSame($employee->getKey(), $user->fresh()->employee->getKey());
     }
 
     public function test_tanggal_bentrok_dengan_data_lama_berbentuk_rentang_ditolak(): void
@@ -193,7 +193,12 @@ class Pb02EmployeeAndLeaveTest extends TestCase
         [$pegawai] = $this->createEmployee('pegawai', 12, 'viewer');
 
         $this->actingAs($admin)->get(EmployeeResource::getUrl('index'))->assertOk();
+
+        // Setiap autentikasi baru menggunakan session terpisah, sama seperti login pengguna yang berbeda.
+        $this->flushSession();
         $this->actingAs($tu)->get(EmployeeResource::getUrl('index'))->assertOk();
+
+        $this->flushSession();
         $this->actingAs($pegawai)->get(EmployeeResource::getUrl('index'))->assertForbidden();
     }
 }
