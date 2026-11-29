@@ -28,12 +28,13 @@ jobs:
           coverage: none
 
       - name: Prepare environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate
+        run: cp .env.example .env
 
       - name: Install Composer dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Generate application key
+        run: php artisan key:generate
 
       - name: Run PHPUnit suite
         run: php artisan test
