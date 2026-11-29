@@ -136,6 +136,7 @@ class CutiResource extends Resource
                             ->label('Bukti Lampiran (Link Google Drive / Dokumen Pendukung)')
                             ->placeholder('https://drive.google.com/file/d/...')
                             ->url()
+                            ->maxLength(255)
                             ->suffixIcon('heroicon-m-link')
                             ->required(fn (Get $get) => $get('jenis_cuti') === 'Cuti Sakit')
                             ->helperText('Opsional. Wajib diisi (misal: surat keterangan dokter) jika mengambil Cuti Sakit.')
