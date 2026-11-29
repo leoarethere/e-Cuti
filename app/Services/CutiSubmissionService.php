@@ -139,10 +139,6 @@ class CutiSubmissionService
         );
 
         if ($existing) {
-            if ($user->role !== 'admin') {
-                unset($data['status_global']);
-            }
-
             return $data;
         }
 
