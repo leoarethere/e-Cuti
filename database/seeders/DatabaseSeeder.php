@@ -124,5 +124,11 @@ class DatabaseSeeder extends Seeder
             'tanggal_bergabung' => '2021-01-10',
             'sisa_cuti_tahunan' => 12,
         ]);
+
+        // 8. Data SPK SAW (kriteria C1-C5 + data demo Budi/Siti/Andi/Rina/Joko)
+        $this->call([
+            KriteriaSeeder::class,
+            SawDemoSeeder::class,
+        ]);
     }
 }
